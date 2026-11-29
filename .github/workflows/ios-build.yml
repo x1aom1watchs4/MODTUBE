@@ -19,6 +19,8 @@ jobs:
         run: xcodebuild -version
 
       - name: Build iOS Simulator app
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: |
           set -o pipefail
           xcodebuild \
@@ -28,6 +30,7 @@ jobs:
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build/DerivedData \
+            INFOPLIST_KEY_YouTubeAPIKey="$YOUTUBE_API_KEY" \
             CODE_SIGNING_ALLOWED=NO \
             build
 
