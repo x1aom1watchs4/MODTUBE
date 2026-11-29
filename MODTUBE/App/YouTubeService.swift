@@ -74,4 +74,49 @@ final class YouTubeService {
         struct SearchResponse: Decodable { let items: [YouTubeVideo] }
         return try JSONDecoder().decode(SearchResponse.self, from: data).items
     }
+    func rateVideo(_ videoID: String, rating: String = "like", accessToken: String) async throws {
+        var components = URLComponents(string: "https://www.googleapis.com/youtube/v3/videos/rate")!
+        components.queryItems = [
+            URLQueryItem(name: "id", value: videoID),
+            URLQueryItem(name: "rating", value: rating)
+        ]
+        guard let url = components.url else { throw YouTubeServiceError.invalidResponse }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+        let (_, response) = try await URLSession.shared.data(for: request)
+        try validateAuthorizedResponse(response)
+    }
+
+    func postComment(videoID: String, text: String, accessToken: String) async throws {
+        var components = URLComponents(string: "https://www.googleapis.com/youtube/v3/commentThreads")!
+        components.queryItems = [URLQueryItem(name: "part", value: "snippet")]
+        guard let url = components.url else { throw YouTubeServiceError.invalidResponse }
+
+        let payload: [String: Any] = [
+            "snippet": [
+                "videoId": videoID,
+                "topLevelComment": [
+                    "snippet": ["textOriginal": text]
+                ]
+            ]
+        ]
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: payload)
+        let (_, response) = try await URLSession.shared.data(for: request)
+        try validateAuthorizedResponse(response)
+    }
+
+    private func validateAuthorizedResponse(_ response: URLResponse) throws {
+        guard let http = response as? HTTPURLResponse else {
+            throw YouTubeServiceError.invalidResponse
+        }
+        guard (200..<300).contains(http.statusCode) else {
+            throw YouTubeServiceError.api("YouTube API error (\(http.statusCode)). Проверь разрешения аккаунта и доступность комментариев для этого видео.")
+        }
+    }
+
 }
