@@ -163,7 +163,7 @@ private struct VideoDetailView: View {
                                 .frame(maxWidth: .infinity).padding(12)
                                 .background(MODTheme.surface).cornerRadius(14)
                         }
-                        Button { rateVideo() } label: {
+                        Button { postComment() } label: {
                             Label("Комментировать", systemImage: "bubble.right")
                                 .frame(maxWidth: .infinity).padding(12)
                                 .background(MODTheme.surface).cornerRadius(14)
