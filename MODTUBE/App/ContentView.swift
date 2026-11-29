@@ -16,10 +16,12 @@ struct ContentView: View {
                 .tabItem { Label("Главная", systemImage: "house.fill") }.tag(0)
             SearchView()
                 .tabItem { Label("Поиск", systemImage: "magnifyingglass") }.tag(1)
+            ShortsView()
+                .tabItem { Label("Shorts", systemImage: "play.rectangle.on.rectangle") }.tag(2)
             LibraryView()
-                .tabItem { Label("Библиотека", systemImage: "books.vertical") }.tag(2)
+                .tabItem { Label("Библиотека", systemImage: "books.vertical") }.tag(3)
             SettingsView()
-                .tabItem { Label("Настройки", systemImage: "gearshape.fill") }.tag(3)
+                .tabItem { Label("Настройки", systemImage: "gearshape.fill") }.tag(4)
         }
         .accentColor(MODTheme.accent)
         .preferredColorScheme(.dark)
@@ -309,6 +311,93 @@ private struct YouTubePlayer: UIViewRepresentable {
 
         if webView.url != url {
             webView.load(URLRequest(url: url))
+        }
+    }
+}
+
+
+private struct ShortsView: View {
+    @State private var videos: [YouTubeVideo] = []
+    @State private var isLoading = false
+    @State private var error: String?
+    @State private var selectedVideo: YouTubeVideo?
+
+    var body: some View {
+        NavigationView {
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "play.rectangle.fill").foregroundColor(MODTheme.accent)
+                        Text("Shorts").font(.title2.bold())
+                        Spacer()
+                        Button(action: loadShorts) {
+                            Image(systemName: "arrow.clockwise").foregroundColor(.white)
+                        }
+                    }.padding(.horizontal, 16).padding(.top, 12)
+
+                    Text("Короткие видео, найденные через YouTube").font(.caption).foregroundColor(MODTheme.secondaryText).padding(.horizontal, 16)
+
+                    if isLoading {
+                        ProgressView("Загружаем видео…").frame(maxWidth: .infinity).padding(30)
+                    } else if let error {
+                        Text(error).font(.footnote).foregroundColor(.orange).padding()
+                    } else if videos.isEmpty {
+                        VStack(spacing: 10) {
+                            Image(systemName: "play.rectangle").font(.system(size: 42)).foregroundColor(MODTheme.accent)
+                            Text("Лента Shorts пока пустая").font(.headline)
+                            Button("Загрузить Shorts", action: loadShorts).foregroundColor(MODTheme.accent)
+                        }.frame(maxWidth: .infinity).padding(40)
+                    } else {
+                        LazyVStack(spacing: 18) {
+                            ForEach(videos) { video in
+                                Button { selectedVideo = video } label: {
+                                    VStack(alignment: .leading, spacing: 9) {
+                                        ZStack(alignment: .bottomTrailing) {
+                                            AsyncImage(url: video.thumbnailURL) { image in
+                                                image.resizable().scaledToFill()
+                                            } placeholder: {
+                                                Rectangle().fill(MODTheme.surface)
+                                                    .overlay(Image(systemName: "play.fill").font(.largeTitle).foregroundColor(MODTheme.accent))
+                                            }
+                                            .frame(maxWidth: .infinity).aspectRatio(9/16, contentMode: .fit)
+                                            .clipped().cornerRadius(12)
+                                            Image(systemName: "play.fill").font(.title2).foregroundColor(.white)
+                                                .padding(14).shadow(radius: 5)
+                                        }
+                                        Text(video.title).font(.subheadline.weight(.semibold)).foregroundColor(.white).lineLimit(2)
+                                        Text(video.channelTitle).font(.caption).foregroundColor(MODTheme.secondaryText)
+                                    }
+                                    .padding(.horizontal, 16)
+                                }.buttonStyle(.plain)
+                            }
+                        }
+                    }
+                }.padding(.bottom, 24)
+            }
+            .background(MODTheme.background.ignoresSafeArea())
+            .navigationBarHidden(true)
+            .onAppear { if videos.isEmpty { loadShorts() } }
+            .sheet(item: $selectedVideo) { video in VideoDetailView(video: video) }
+        }.navigationViewStyle(.stack)
+    }
+
+    private func loadShorts() {
+        guard !isLoading else { return }
+        isLoading = true
+        error = nil
+        Task {
+            do {
+                let found = try await YouTubeService.shared.search("shorts")
+                await MainActor.run {
+                    videos = found
+                    isLoading = false
+                }
+            } catch {
+                await MainActor.run {
+                    self.error = error.localizedDescription
+                    isLoading = false
+                }
+            }
         }
     }
 }
