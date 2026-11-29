@@ -2,9 +2,10 @@ import SwiftUI
 import WebKit
 
 private enum MODTheme {
-    static let background = Color(red: 0.055, green: 0.063, blue: 0.085)
-    static let surface = Color(red: 0.105, green: 0.12, blue: 0.15)
-    static let accent = Color(red: 0.55, green: 0.88, blue: 0.78)
+    static let background = Color(red: 0.055, green: 0.055, blue: 0.055)
+    static let surface = Color(red: 0.13, green: 0.13, blue: 0.13)
+    static let accent = Color(red: 0.96, green: 0.12, blue: 0.12)
+    static let secondaryText = Color(red: 0.68, green: 0.68, blue: 0.68)
 }
 
 struct ContentView: View {
@@ -27,29 +28,72 @@ struct ContentView: View {
 
 private struct HomeView: View {
     let openSearch: () -> Void
+    @State private var selectedCategory = "Все"
+    private let categories = ["Все", "Музыка", "Игры", "Новости", "Технологии", "Обучение"]
+
     var body: some View {
         NavigationView {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("MODTUBE").font(.caption.weight(.bold)).tracking(2).foregroundColor(MODTheme.accent)
-                        Text("Смотри интересное").font(.largeTitle.bold())
-                        Text("Ищи ролики и открывай их прямо в приложении").foregroundColor(.secondary)
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 18) {
+                    HStack(spacing: 8) {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 7).fill(MODTheme.accent).frame(width: 31, height: 22)
+                            Image(systemName: "play.fill").font(.system(size: 11, weight: .black)).foregroundColor(.white)
+                        }
+                        Text("MOD").font(.system(size: 21, weight: .black, design: .rounded))
+                        Text("TUBE").font(.system(size: 21, weight: .regular, design: .rounded))
+                        Spacer()
+                        Button(action: openSearch) {
+                            Image(systemName: "magnifyingglass").font(.system(size: 20))
+                                .foregroundColor(.white).frame(width: 42, height: 42)
+                        }
+                    }.padding(.horizontal, 16).padding(.top, 8)
+
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(categories, id: \.self) { category in
+                                Button { selectedCategory = category } label: {
+                                    Text(category).font(.subheadline.weight(.semibold))
+                                        .padding(.horizontal, 14).padding(.vertical, 9)
+                                        .background(selectedCategory == category ? Color.white : MODTheme.surface)
+                                        .foregroundColor(selectedCategory == category ? .black : .white)
+                                        .cornerRadius(9)
+                                }.buttonStyle(.plain)
+                            }
+                        }.padding(.horizontal, 16)
                     }
+
                     Button(action: openSearch) {
-                        Label("Найти видео", systemImage: "magnifyingglass")
-                            .font(.headline).frame(maxWidth: .infinity).padding()
-                            .background(MODTheme.accent).foregroundColor(.black).cornerRadius(16)
-                    }
+                        VStack(alignment: .leading, spacing: 0) {
+                            ZStack {
+                                Rectangle().fill(Color(red: 0.16, green: 0.16, blue: 0.16)).aspectRatio(16/9, contentMode: .fit)
+                                Image(systemName: "play.rectangle.fill").font(.system(size: 48)).foregroundColor(MODTheme.accent)
+                            }
+                            HStack(alignment: .top, spacing: 12) {
+                                Circle().fill(MODTheme.accent).frame(width: 38, height: 38)
+                                    .overlay(Image(systemName: "play.fill").font(.system(size: 13)).foregroundColor(.white))
+                                VStack(alignment: .leading, spacing: 5) {
+                                    Text("Найди видео на YouTube").font(.system(size: 16, weight: .semibold)).foregroundColor(.white)
+                                    Text("Выполни поиск и смотри ролики в MODTUBE").font(.caption).foregroundColor(MODTheme.secondaryText)
+                                }
+                                Spacer()
+                                Image(systemName: "ellipsis").foregroundColor(.white)
+                            }.padding(12)
+                        }
+                    }.buttonStyle(.plain)
+
                     VStack(alignment: .leading, spacing: 10) {
-                        Label("Поиск по YouTube", systemImage: "play.rectangle.fill")
-                            .font(.title3.bold()).foregroundColor(MODTheme.accent)
-                        Text("Результаты поиска открываются во встроенном YouTube-плеере. Для поиска нужен API-ключ YouTube Data API v3.")
-                            .foregroundColor(.secondary)
+                        Text("Что посмотреть?").font(.title3.bold()).padding(.horizontal, 16)
+                        Button(action: openSearch) {
+                            HStack(spacing: 12) {
+                                Image(systemName: "magnifyingglass").font(.title3).foregroundColor(.white)
+                                Text("Поиск видео, каналов и тем").foregroundColor(.white)
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundColor(MODTheme.secondaryText)
+                            }.padding(15).background(MODTheme.surface).cornerRadius(12).padding(.horizontal, 16)
+                        }.buttonStyle(.plain)
                     }
-                    .padding().frame(maxWidth: .infinity, alignment: .leading)
-                    .background(MODTheme.surface).cornerRadius(20)
-                }.padding()
+                }.padding(.bottom, 24)
             }
             .background(MODTheme.background.ignoresSafeArea())
             .navigationBarHidden(true)
