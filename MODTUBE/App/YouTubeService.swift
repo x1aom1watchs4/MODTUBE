@@ -64,9 +64,12 @@ final class YouTubeService {
         let (data, response) = try await URLSession.shared.data(from: url)
         guard let http = response as? HTTPURLResponse else { throw YouTubeServiceError.invalidResponse }
         guard http.statusCode == 200 else {
-            let message = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])
-                .flatMap { $0["error"] as? [String: Any] }?["message"] as? String
-            throw YouTubeServiceError.api(message ?? "Ошибка YouTube API (\(http.statusCode)). Проверь API-ключ и ограничения ключа.")
+            var apiMessage: String?
+            if let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let apiError = root["error"] as? [String: Any] {
+                apiMessage = apiError["message"] as? String
+            }
+            throw YouTubeServiceError.api(apiMessage ?? "Ошибка YouTube API (\(http.statusCode)). Проверь API-ключ и ограничения ключа.")
         }
         struct SearchResponse: Decodable { let items: [YouTubeVideo] }
         return try JSONDecoder().decode(SearchResponse.self, from: data).items
