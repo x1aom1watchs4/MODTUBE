@@ -34,6 +34,16 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
+      - name: Configure Google OAuth
+        run: |
+
+          APP_PATH="build/DerivedData/Build/Products/Debug-iphonesimulator/MODTUBE.app"
+          /usr/libexec/PlistBuddy -c "Add :GIDClientID string 539637847133-mi0oqpvidc74egvrpgccfqr9q1dp8ftl.apps.googleusercontent.com" "$APP_PATH/Info.plist" 2>/dev/null || \
+            /usr/libexec/PlistBuddy -c "Set :GIDClientID 539637847133-mi0oqpvidc74egvrpgccfqr9q1dp8ftl.apps.googleusercontent.com" "$APP_PATH/Info.plist"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$APP_PATH/Info.plist" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$APP_PATH/Info.plist" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$APP_PATH/Info.plist" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string com.googleusercontent.apps.539637847133-mi0oqpvidc74egvrpgccfqr9q1dp8ftl" "$APP_PATH/Info.plist" 2>/dev/null || true
       - name: Package simulator app
         run: |
           mkdir -p build/artifact
