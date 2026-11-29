@@ -131,6 +131,7 @@ private struct SearchView: View {
 
 private struct VideoDetailView: View {
     let video: YouTubeVideo
+    @Environment(\.openURL) private var openURL
     @State private var comment = ""
     @State private var status: String?
     @State private var comments: [YouTubeComment] = []
@@ -141,7 +142,17 @@ private struct VideoDetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     YouTubePlayer(videoID: video.id)
-                        .frame(height: 220).background(.black)
+                        .frame(height: 220).background(.black).cornerRadius(14)
+                    Button {
+                        if let url = URL(string: "https://www.youtube.com/watch?v=\(video.id)") {
+                            openURL(url)
+                        }
+                    } label: {
+                        Label("Открыть видео на YouTube", systemImage: "safari")
+                            .frame(maxWidth: .infinity).padding(12)
+                            .background(MODTheme.surface).cornerRadius(14)
+                    }
+                    .buttonStyle(.plain)
                     Text(video.title).font(.title3.bold())
                     Text(video.channelTitle).font(.subheadline).foregroundColor(.secondary)
                     HStack(spacing: 12) {
@@ -194,18 +205,41 @@ private struct VideoDetailView: View {
 
 private struct YouTubePlayer: UIViewRepresentable {
     let videoID: String
+
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
+        config.mediaTypesRequiringUserActionForPlayback = .all
         let view = WKWebView(frame: .zero, configuration: config)
         view.scrollView.isScrollEnabled = false
         view.isOpaque = false
         view.backgroundColor = .black
+        view.scrollView.backgroundColor = .black
         return view
     }
+
     func updateUIView(_ webView: WKWebView, context: Context) {
-        guard let url = URL(string: "https://www.youtube-nocookie.com/embed/\(videoID)?playsinline=1&rel=0") else { return }
-        webView.load(URLRequest(url: url))
+        let html = """
+        <!doctype html>
+        <html>
+        <head>
+          <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+          <style>
+            html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+            iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+          </style>
+        </head>
+        <body>
+          <iframe
+            src="https://www.youtube.com/embed/\(videoID)?playsinline=1&rel=0"
+            title="YouTube video player"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowfullscreen>
+          </iframe>
+        </body>
+        </html>
+        """
+        webView.loadHTMLString(html, baseURL: URL(string: "https://www.youtube.com"))
     }
 }
 
