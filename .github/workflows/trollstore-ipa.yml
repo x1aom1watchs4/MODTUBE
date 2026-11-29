@@ -24,7 +24,7 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
-            INFOPLIST_KEY_YouTubeAPIKey='${{ secrets.YOUTUBE_API_KEY }}' \\
+            INFOPLIST_KEY_YouTubeAPIKey='${{ secrets.YOUTUBE_API_KEY }}' \
             build
 
       - name: Package IPA for TrollStore
