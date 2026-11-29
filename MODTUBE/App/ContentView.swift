@@ -219,27 +219,16 @@ private struct YouTubePlayer: UIViewRepresentable {
     }
 
     func updateUIView(_ webView: WKWebView, context: Context) {
-        let html = """
-        <!doctype html>
-        <html>
-        <head>
-          <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-          <style>
-            html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
-            iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-          </style>
-        </head>
-        <body>
-          <iframe
-            src="https://www.youtube.com/embed/\(videoID)?playsinline=1&rel=0"
-            title="YouTube video player"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowfullscreen>
-          </iframe>
-        </body>
-        </html>
-        """
-        webView.loadHTMLString(html, baseURL: URL(string: "https://www.youtube.com"))
+        // Load the YouTube player as the top-level document. Embedding it inside
+        // loadHTMLString can leave WKWebView without a usable HTTP Referer,
+        // which causes YouTube player error 153 on some iOS versions.
+        guard let url = URL(string:
+            "https://www.youtube.com/embed/\(videoID)?playsinline=1&controls=1&rel=0&origin=https%3A%2F%2Fwww.youtube.com"
+        ) else { return }
+
+        if webView.url != url {
+            webView.load(URLRequest(url: url))
+        }
     }
 }
 
