@@ -6,27 +6,32 @@ A native SwiftUI video-app prototype with a dark Material You-inspired interface
 
 - SwiftUI starter interface: home, search, library, settings
 - Deployment target: iOS 15.0
-- GitHub Actions builds an **iOS Simulator** app and uploads it as an artifact
+- GitHub Actions has a simulator build workflow and a separate signed-device IPA workflow
 - YouTube API key configuration is prepared, but search and playback integration are not connected yet
 
-## Build
+## Simulator build
 
-Open `MODTUBE.xcodeproj` in Xcode, or run the **MODTUBE iOS Build** workflow from the Actions tab.
+Open `MODTUBE.xcodeproj` in Xcode, or run **Actions → MODTUBE iOS Build**. This produces a simulator app, not an iPhone-installable IPA.
 
-The current workflow creates a simulator build only. It is not an installable iPhone IPA and is not signed for a physical device.
+## Signed iPhone IPA
 
-## Configure the YouTube API key
+Run **Actions → MODTUBE Signed iPhone IPA** after configuring all signing secrets below. This workflow requires a valid Apple Development certificate exported as a password-protected .p12 file and an iOS Development provisioning profile for bundle ID `app.modtube.ios` that includes the target iPhone's UDID.
 
-1. Open this repository on GitHub.
-2. Go to **Settings → Secrets and variables → Actions**.
-3. Under **Repository secrets**, choose **New repository secret**.
-4. Set the name to `YOUTUBE_API_KEY`.
-5. Paste the API key as the value and save it.
-6. Run **Actions → MODTUBE iOS Build → Run workflow** (or push a commit to `main`).
+Create these repository secrets under **Settings → Secrets and variables → Actions**:
 
-The build workflow reads the key from `secrets.YOUTUBE_API_KEY` and passes it into the app's generated Info.plist. The source code does not contain the key. If the secret is not set, the app still builds with an empty key.
+- `IOS_CERTIFICATE_BASE64`: base64 text of the exported Apple Development .p12 file
+- `IOS_CERTIFICATE_PASSWORD`: password used when exporting that .p12 file
+- `IOS_PROVISIONING_PROFILE_BASE64`: base64 text of the matching .mobileprovision file
+- `APPLE_TEAM_ID`: Apple Developer Team ID
+- `YOUTUBE_API_KEY`: YouTube Data API key (optional for building)
 
-**Important security note:** GitHub Secrets prevents the key from being committed to this public repository, but an API key embedded in an iOS app can still be extracted from the compiled app. In Google Cloud, restrict the key to the **YouTube Data API v3** and the iOS app identifier `app.modtube.ios`. Do not use a privileged server credential or OAuth client secret as an app API key.
+Do not upload certificate files, provisioning profiles, or passwords into the public repository or chat. The workflow stops with a clear error if a required signing secret is missing. Once it succeeds, download the **MODTUBE-iPhone-IPA** artifact from that Actions run.
+
+A development-signed IPA is only installable on devices included in its provisioning profile and is subject to Apple's signing and profile expiration rules. Apple Developer enrollment/signing may require an adult account holder; ask a parent or guardian to manage the Apple developer account if you are under 18. Do not share Apple account passwords.
+
+## YouTube API key
+
+Add `YOUTUBE_API_KEY` as a repository secret. The workflow passes it into the app's generated Info.plist. GitHub Secrets keeps it out of the source repository, but a key embedded in an iOS app can still be extracted from the compiled app. In Google Cloud, restrict it to **YouTube Data API v3** and the iOS app identifier `app.modtube.ios`. Do not use a privileged server credential or OAuth client secret as an app API key.
 
 ## YouTube integration limitations
 
@@ -34,4 +39,4 @@ The app does not bypass YouTube ads, access private streams, or automate unsuppo
 
 ## Compatibility
 
-The project targets iOS 15.0. Physical-device installation and signing will be configured separately.
+The project targets iOS 15.0 and is intended to support iPhone 7 and newer. Physical-device installation requires the signed IPA workflow above.
