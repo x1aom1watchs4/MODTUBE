@@ -83,7 +83,11 @@ private struct SearchView: View {
                 }
                 if videos.isEmpty && !isLoading {
                     Spacer()
-                    ContentUnavailableView("Найди видео", systemImage: "play.rectangle", description: Text("Введи запрос и нажми Enter или стрелку."))
+                    VStack(spacing: 10) {
+                        Image(systemName: "play.rectangle").font(.system(size: 38)).foregroundColor(MODTheme.accent)
+                        Text("Найди видео").font(.headline)
+                        Text("Введи запрос и нажми Enter или стрелку.").font(.subheadline).foregroundColor(.secondary)
+                    }.multilineTextAlignment(.center).padding()
                     Spacer()
                 } else {
                     List(videos) { video in
@@ -158,7 +162,7 @@ private struct VideoDetailView: View {
                     Divider()
                     Text("Комментарии").font(.title3.bold())
                     HStack {
-                        TextField("Написать комментарий…", text: $comment, axis: .vertical)
+                        TextField("Написать комментарий…", text: $comment)
                             .textFieldStyle(.roundedBorder)
                         Button(action: postComment) {
                             Image(systemName: "paperplane.fill").foregroundColor(MODTheme.accent)
