@@ -1,0 +1,49 @@
+name: MODTUBE iOS Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build iOS Simulator app
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project MODTUBE.xcodeproj \
+            -scheme MODTUBE \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package simulator app
+        run: |
+          mkdir -p build/artifact
+          APP_PATH="build/DerivedData/Build/Products/Debug-iphonesimulator/MODTUBE.app"
+          test -d "$APP_PATH"
+          ditto "$APP_PATH" build/artifact/MODTUBE-Simulator.app
+          cd build/artifact
+          zip -r MODTUBE-Simulator.zip MODTUBE-Simulator.app
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MODTUBE-iOS-Simulator
+          path: build/artifact/MODTUBE-Simulator.zip
+          if-no-files-found: error
+          retention-days: 14
