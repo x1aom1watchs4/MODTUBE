@@ -42,6 +42,14 @@ jobs:
           test -n "$KEY_CHECK"
           echo "YouTube API key embedded in app Info.plist (value hidden)."
 
+          /usr/libexec/PlistBuddy -c "Add :GIDClientID string 539637847133-mi0oqpvidc74egvrpgccfqr9q1dp8ftl.apps.googleusercontent.com" "$APP_PATH/Info.plist" 2>/dev/null || \
+            /usr/libexec/PlistBuddy -c "Set :GIDClientID 539637847133-mi0oqpvidc74egvrpgccfqr9q1dp8ftl.apps.googleusercontent.com" "$APP_PATH/Info.plist"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$APP_PATH/Info.plist" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$APP_PATH/Info.plist" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$APP_PATH/Info.plist" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string com.googleusercontent.apps.539637847133-mi0oqpvidc74egvrpgccfqr9q1dp8ftl" "$APP_PATH/Info.plist" 2>/dev/null || true
+          echo "Google OAuth client ID and redirect URL scheme configured."
+
           swift MODTUBE/Scripts/make-icon.swift "$APP_PATH/AppIcon-1024.png"
           sips -z 120 120 "$APP_PATH/AppIcon-1024.png" --out "$APP_PATH/AppIcon-60@2x.png" >/dev/null
           sips -z 180 180 "$APP_PATH/AppIcon-1024.png" --out "$APP_PATH/AppIcon-60@3x.png" >/dev/null
