@@ -4,17 +4,17 @@
   classes = {};
   objectVersion = 56;
   objects = {
-    A10000000000000000000001 = {isa = PBXProject; attributes = {LastUpgradeCheck = 1500;}; buildConfigurationList = A10000000000000000000010; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base,); mainGroup = A10000000000000000000002; productRefGroup = A10000000000000000000004; projectDirPath = ""; projectRoot = ""; targets = (A10000000000000000000014,);};
+    A10000000000000000000001 = {isa = PBXProject; attributes = {LastUpgradeCheck = 1500;}; packageReferences = (A10000000000000000000026,); buildConfigurationList = A10000000000000000000010; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base,); mainGroup = A10000000000000000000002; productRefGroup = A10000000000000000000004; projectDirPath = ""; projectRoot = ""; targets = (A10000000000000000000014,);};
     A10000000000000000000002 = {isa = PBXGroup; children = (A10000000000000000000005, A10000000000000000000004,); sourceTree = "<group>";};
     A10000000000000000000004 = {isa = PBXGroup; children = (A10000000000000000000006,); name = Products; sourceTree = "<group>";};
-    A10000000000000000000005 = {isa = PBXGroup; children = (A10000000000000000000007, A10000000000000000000008, A10000000000000000000020, A10000000000000000000022,); path = MODTUBE; sourceTree = "<group>";};
+    A10000000000000000000005 = {isa = PBXGroup; children = (A10000000000000000000007, A10000000000000000000008, A10000000000000000000020, A10000000000000000000022, A10000000000000000000029,); path = MODTUBE; sourceTree = "<group>";};
     A10000000000000000000006 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MODTUBE.app; sourceTree = BUILT_PRODUCTS_DIR;};
     A10000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/MODTUBEApp.swift; sourceTree = "<group>";};
     A10000000000000000000008 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/ContentView.swift; sourceTree = "<group>";};
     A10000000000000000000011 = {isa = PBXBuildFile; fileRef = A10000000000000000000007;};
     A10000000000000000000012 = {isa = PBXBuildFile; fileRef = A10000000000000000000008;};
-    A10000000000000000000013 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000011, A10000000000000000000012, A10000000000000000000021, A10000000000000000000023,); runOnlyForDeploymentPostprocessing = 0;};
-    A10000000000000000000014 = {isa = PBXNativeTarget; buildConfigurationList = A10000000000000000000015; buildPhases = (A10000000000000000000013,); buildRules = (); dependencies = (); name = MODTUBE; productName = MODTUBE; productReference = A10000000000000000000006; productType = "com.apple.product-type.application";};
+    A10000000000000000000013 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000011, A10000000000000000000012, A10000000000000000000021, A10000000000000000000023, A1000000000000000000002A,); runOnlyForDeploymentPostprocessing = 0;};
+    A10000000000000000000014 = {isa = PBXNativeTarget; buildConfigurationList = A10000000000000000000015; buildPhases = (A10000000000000000000013, A10000000000000000000024,); buildRules = (); dependencies = (); name = MODTUBE; productName = MODTUBE; productReference = A10000000000000000000006; productType = "com.apple.product-type.application"; packageProductDependencies = (A10000000000000000000028,);};
     A10000000000000000000010 = {isa = XCConfigurationList; buildConfigurations = (A10000000000000000000016, A10000000000000000000017,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
     A10000000000000000000015 = {isa = XCConfigurationList; buildConfigurations = (A10000000000000000000018, A10000000000000000000019,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
     A10000000000000000000016 = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; IPHONEOS_DEPLOYMENT_TARGET = 15.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0;}; name = Debug;};
@@ -26,5 +26,11 @@
     A10000000000000000000022 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/YouTubeService.swift; sourceTree = "<group>";};
     A10000000000000000000023 = {isa = PBXBuildFile; fileRef = A10000000000000000000022;};
   };
-  rootObject = A10000000000000000000001;
+  A10000000000000000000024 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000027,); runOnlyForDeploymentPostprocessing = 0;};
+    A10000000000000000000026 = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/google/GoogleSignIn-iOS"; requirement = {kind = upToNextMajorVersion; minimumVersion = 10.0.0;};};
+    A10000000000000000000027 = {isa = PBXBuildFile; productRef = A10000000000000000000028;};
+    A10000000000000000000028 = {isa = XCSwiftPackageProductDependency; package = A10000000000000000000026; productName = GoogleSignIn;};
+    A10000000000000000000029 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/GoogleAuthManager.swift; sourceTree = "<group>";};
+    A1000000000000000000002A = {isa = PBXBuildFile; fileRef = A10000000000000000000029;};
+    rootObject = A10000000000000000000001;
 }
