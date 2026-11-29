@@ -7,13 +7,13 @@
     A10000000000000000000001 = {isa = PBXProject; attributes = {LastUpgradeCheck = 1500;}; buildConfigurationList = A10000000000000000000010; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base,); mainGroup = A10000000000000000000002; productRefGroup = A10000000000000000000004; projectDirPath = ""; projectRoot = ""; targets = (A10000000000000000000014,);};
     A10000000000000000000002 = {isa = PBXGroup; children = (A10000000000000000000005, A10000000000000000000004,); sourceTree = "<group>";};
     A10000000000000000000004 = {isa = PBXGroup; children = (A10000000000000000000006,); name = Products; sourceTree = "<group>";};
-    A10000000000000000000005 = {isa = PBXGroup; children = (A10000000000000000000007, A10000000000000000000008, A10000000000000000000020,); path = MODTUBE; sourceTree = "<group>";};
+    A10000000000000000000005 = {isa = PBXGroup; children = (A10000000000000000000007, A10000000000000000000008, A10000000000000000000020, A10000000000000000000022,); path = MODTUBE; sourceTree = "<group>";};
     A10000000000000000000006 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MODTUBE.app; sourceTree = BUILT_PRODUCTS_DIR;};
     A10000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/MODTUBEApp.swift; sourceTree = "<group>";};
     A10000000000000000000008 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/ContentView.swift; sourceTree = "<group>";};
     A10000000000000000000011 = {isa = PBXBuildFile; fileRef = A10000000000000000000007;};
     A10000000000000000000012 = {isa = PBXBuildFile; fileRef = A10000000000000000000008;};
-    A10000000000000000000013 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000011, A10000000000000000000012, A10000000000000000000021,); runOnlyForDeploymentPostprocessing = 0;};
+    A10000000000000000000013 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000011, A10000000000000000000012, A10000000000000000000021, A10000000000000000000023,); runOnlyForDeploymentPostprocessing = 0;};
     A10000000000000000000014 = {isa = PBXNativeTarget; buildConfigurationList = A10000000000000000000015; buildPhases = (A10000000000000000000013,); buildRules = (); dependencies = (); name = MODTUBE; productName = MODTUBE; productReference = A10000000000000000000006; productType = "com.apple.product-type.application";};
     A10000000000000000000010 = {isa = XCConfigurationList; buildConfigurations = (A10000000000000000000016, A10000000000000000000017,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
     A10000000000000000000015 = {isa = XCConfigurationList; buildConfigurations = (A10000000000000000000018, A10000000000000000000019,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
@@ -23,6 +23,8 @@
     A10000000000000000000019 = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = MODTUBE; INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.video"; IPHONEOS_DEPLOYMENT_TARGET = 15.0; PRODUCT_BUNDLE_IDENTIFIER = app.modtube.ios; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2";}; name = Release;};
     A10000000000000000000020 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/YouTubeAPIConfig.swift; sourceTree = "<group>";};
     A10000000000000000000021 = {isa = PBXBuildFile; fileRef = A10000000000000000000020;};
+    A10000000000000000000022 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/YouTubeService.swift; sourceTree = "<group>";};
+    A10000000000000000000023 = {isa = PBXBuildFile; fileRef = A10000000000000000000022;};
   };
   rootObject = A10000000000000000000001;
 }
