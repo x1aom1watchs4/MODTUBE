@@ -48,7 +48,9 @@ NSColor.white.setFill()
 crown.fill()
 
 for x in [260.0, 512.0, 764.0] {
-    NSBezierPath(ovalIn: NSRect(x: x - 24, y: x == 512 ? 930 : 875, width: 48, height: 48)).fill()
+    let centerX = CGFloat(x)
+    let centerY: CGFloat = x == 512 ? 954 : 899
+    NSBezierPath(ovalIn: NSRect(x: centerX - 24, y: centerY - 24, width: 48, height: 48)).fill()
 }
 
 image.unlockFocus()
