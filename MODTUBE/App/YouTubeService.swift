@@ -84,8 +84,8 @@ final class YouTubeService {
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
-        let (_, response) = try await URLSession.shared.data(for: request)
-        try validateAuthorizedResponse(response)
+        let (data, response) = try await URLSession.shared.data(for: request)
+        try validateAuthorizedResponse(response, data: data)
     }
 
     func postComment(videoID: String, text: String, accessToken: String) async throws {
@@ -106,16 +106,28 @@ final class YouTubeService {
         request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONSerialization.data(withJSONObject: payload)
-        let (_, response) = try await URLSession.shared.data(for: request)
-        try validateAuthorizedResponse(response)
+        let (data, response) = try await URLSession.shared.data(for: request)
+        try validateAuthorizedResponse(response, data: data)
     }
 
-    private func validateAuthorizedResponse(_ response: URLResponse) throws {
+    private func validateAuthorizedResponse(_ response: URLResponse, data: Data) throws {
         guard let http = response as? HTTPURLResponse else {
             throw YouTubeServiceError.invalidResponse
         }
         guard (200..<300).contains(http.statusCode) else {
-            throw YouTubeServiceError.api("YouTube API error (\(http.statusCode)). Проверь разрешения аккаунта и доступность комментариев для этого видео.")
+            var message = "YouTube API error (\(http.statusCode))."
+            if let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let apiError = root["error"] as? [String: Any] {
+                let description = apiError["message"] as? String
+                let reason = (apiError["errors"] as? [[String: Any]])?.first?["reason"] as? String
+                if let reason {
+                    message += " Причина: \(reason)."
+                }
+                if let description {
+                    message += " \(description)"
+                }
+            }
+            throw YouTubeServiceError.api(message)
         }
     }
 
