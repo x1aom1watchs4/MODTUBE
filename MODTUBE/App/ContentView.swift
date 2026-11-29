@@ -136,6 +136,8 @@ private struct VideoDetailView: View {
     @State private var status: String?
     @State private var comments: [YouTubeComment] = []
     @State private var isLoadingComments = false
+    @State private var isSending = false
+    @EnvironmentObject private var googleAuth: GoogleAuthManager
 
     var body: some View {
         NavigationView {
@@ -161,7 +163,7 @@ private struct VideoDetailView: View {
                                 .frame(maxWidth: .infinity).padding(12)
                                 .background(MODTheme.surface).cornerRadius(14)
                         }
-                        Button { status = "Для лайков и комментариев нужно подключить OAuth-клиент Google в настройках сборки." } label: {
+                        Button { rateVideo() } label: {
                             Label("Комментировать", systemImage: "bubble.right")
                                 .frame(maxWidth: .infinity).padding(12)
                                 .background(MODTheme.surface).cornerRadius(14)
@@ -186,8 +188,6 @@ private struct VideoDetailView: View {
                             Text(item.text).font(.subheadline)
                         }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6)
                     }
-                    Text("Комментарии и публикация станут доступны после настройки OAuth-доступа Google.")
-                        .font(.caption).foregroundColor(.secondary)
                 }.padding()
             }
             .background(MODTheme.background.ignoresSafeArea())
@@ -196,10 +196,47 @@ private struct VideoDetailView: View {
     }
 
     private func rateVideo() {
-        status = "Для отправки лайка требуется OAuth-авторизация Google. API-ключа недостаточно."
+        guard !isSending else { return }
+        isSending = true
+        status = nil
+        Task {
+            do {
+                let token = try await googleAuth.accessToken()
+                try await YouTubeService.shared.rateVideo(video.id, accessToken: token)
+                await MainActor.run {
+                    status = "Лайк отправлен."
+                    isSending = false
+                }
+            } catch {
+                await MainActor.run {
+                    status = error.localizedDescription
+                    isSending = false
+                }
+            }
+        }
     }
+
     private func postComment() {
-        status = "Для публикации комментария требуется OAuth-авторизация Google. Текст пока не отправлен."
+        let text = comment.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, !isSending else { return }
+        isSending = true
+        status = nil
+        Task {
+            do {
+                let token = try await googleAuth.accessToken()
+                try await YouTubeService.shared.postComment(videoID: video.id, text: text, accessToken: token)
+                await MainActor.run {
+                    comment = ""
+                    status = "Комментарий опубликован."
+                    isSending = false
+                }
+            } catch {
+                await MainActor.run {
+                    status = error.localizedDescription
+                    isSending = false
+                }
+            }
+        }
     }
 }
 
@@ -244,6 +281,8 @@ private struct LibraryView: View {
 }
 
 private struct SettingsView: View {
+    @EnvironmentObject private var googleAuth: GoogleAuthManager
+
     var body: some View {
         NavigationView {
             List {
@@ -252,8 +291,25 @@ private struct SettingsView: View {
                     Text(YouTubeAPIConfig.isConfigured ? "API-ключ подключён" : "API-ключ не настроен. Добавь YOUTUBE_API_KEY в GitHub Secrets и пересобери приложение.")
                         .font(.footnote).foregroundColor(.secondary)
                 }
-                Section("Аккаунт") {
-                    Text("Лайки и публикация комментариев требуют отдельной настройки OAuth Google.")
+                Section("Аккаунт YouTube") {
+                    if let email = googleAuth.email {
+                        Label(googleAuth.displayName ?? "Google аккаунт", systemImage: "person.crop.circle.fill")
+                        Text(email).font(.footnote).foregroundColor(.secondary)
+                        Button("Выйти из Google", role: .destructive) {
+                            googleAuth.signOut()
+                        }
+                    } else {
+                        Button {
+                            googleAuth.signIn()
+                        } label: {
+                            Label(googleAuth.isBusy ? "Подключение…" : "Войти через Google", systemImage: "person.crop.circle")
+                        }
+                        .disabled(googleAuth.isBusy)
+                    }
+                    if let message = googleAuth.errorMessage {
+                        Text(message).font(.footnote).foregroundColor(.orange)
+                    }
+                    Text("Google запросит разрешение на действия с YouTube. Лайки и комментарии отправляются только после твоего подтверждения.")
                         .font(.footnote).foregroundColor(.secondary)
                 }
                 Section("О приложении") {
