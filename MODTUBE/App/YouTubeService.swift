@@ -1,0 +1,74 @@
+import Foundation
+
+struct YouTubeVideo: Identifiable, Decodable {
+    let id: String
+    let title: String
+    let channelTitle: String
+    let thumbnailURL: URL?
+
+    enum CodingKeys: String, CodingKey { case id, snippet }
+    enum IDKeys: String, CodingKey { case videoId }
+    enum SnippetKeys: String, CodingKey { case title, channelTitle, thumbnails }
+    enum ThumbnailKeys: String, CodingKey { case high, medium, defaultThumbnail = "default" }
+    enum ThumbnailURLKeys: String, CodingKey { case url }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let idContainer = try container.nestedContainer(keyedBy: IDKeys.self, forKey: .id)
+        id = try idContainer.decode(String.self, forKey: .videoId)
+        let snippet = try container.nestedContainer(keyedBy: SnippetKeys.self, forKey: .snippet)
+        title = try snippet.decode(String.self, forKey: .title)
+        channelTitle = try snippet.decode(String.self, forKey: .channelTitle)
+        let thumbs = try snippet.nestedContainer(keyedBy: ThumbnailKeys.self, forKey: .thumbnails)
+        let chosen = (try? thumbs.nestedContainer(keyedBy: ThumbnailURLKeys.self, forKey: .high))
+            ?? (try? thumbs.nestedContainer(keyedBy: ThumbnailURLKeys.self, forKey: .medium))
+            ?? (try? thumbs.nestedContainer(keyedBy: ThumbnailURLKeys.self, forKey: .defaultThumbnail))
+        thumbnailURL = try chosen?.decode(URL.self, forKey: .url)
+    }
+}
+
+struct YouTubeComment: Identifiable {
+    let id: String
+    let author: String
+    let text: String
+}
+
+enum YouTubeServiceError: LocalizedError {
+    case missingAPIKey
+    case invalidResponse
+    case api(String)
+    var errorDescription: String? {
+        switch self {
+        case .missingAPIKey: return "Не настроен YouTube API-ключ. Добавь YOUTUBE_API_KEY в GitHub Secrets и пересобери приложение."
+        case .invalidResponse: return "YouTube вернул некорректный ответ. Попробуй ещё раз."
+        case .api(let message): return message
+        }
+    }
+}
+
+final class YouTubeService {
+    static let shared = YouTubeService()
+    private init() {}
+
+    func search(_ query: String) async throws -> [YouTubeVideo] {
+        guard YouTubeAPIConfig.isConfigured else { throw YouTubeServiceError.missingAPIKey }
+        var components = URLComponents(string: "https://www.googleapis.com/youtube/v3/search")!
+        components.queryItems = [
+            URLQueryItem(name: "part", value: "snippet"),
+            URLQueryItem(name: "type", value: "video"),
+            URLQueryItem(name: "maxResults", value: "25"),
+            URLQueryItem(name: "q", value: query),
+            URLQueryItem(name: "key", value: YouTubeAPIConfig.apiKey)
+        ]
+        guard let url = components.url else { throw YouTubeServiceError.invalidResponse }
+        let (data, response) = try await URLSession.shared.data(from: url)
+        guard let http = response as? HTTPURLResponse else { throw YouTubeServiceError.invalidResponse }
+        guard http.statusCode == 200 else {
+            let message = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])
+                .flatMap { $0["error"] as? [String: Any] }?["message"] as? String
+            throw YouTubeServiceError.api(message ?? "Ошибка YouTube API (\(http.statusCode)). Проверь API-ключ и ограничения ключа.")
+        }
+        struct SearchResponse: Decodable { let items: [YouTubeVideo] }
+        return try JSONDecoder().decode(SearchResponse.self, from: data).items
+    }
+}
