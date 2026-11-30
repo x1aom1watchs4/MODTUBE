@@ -1,5 +1,6 @@
 import SwiftUI
 import WebKit
+import UIKit
 
 private enum MODTheme {
     static let background = Color(red: 0.055, green: 0.055, blue: 0.055)
@@ -31,12 +32,13 @@ struct ContentView: View {
 private struct HomeView: View {
     let openSearch: () -> Void
     @State private var selectedCategory = "Все"
+    @AppStorage("mod_compact_feed") private var compactFeed = false
     private let categories = ["Все", "Музыка", "Игры", "Новости", "Технологии", "Обучение"]
 
     var body: some View {
         NavigationView {
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: compactFeed ? 11 : 18) {
                     HStack(spacing: 8) {
                         ZStack {
                             RoundedRectangle(cornerRadius: 7).fill(MODTheme.accent).frame(width: 31, height: 22)
@@ -489,8 +491,8 @@ private struct ShortsCommentsSheet: View {
                 Text("Напиши комментарий к этому видео").font(.subheadline)
                 Spacer()
                 VStack(spacing: 10) {
-                    TextField("Добавить комментарий…", text: $comment, axis: .vertical)
-                        .lineLimit(2...5).textFieldStyle(.roundedBorder)
+                    TextField("Добавить комментарий…", text: $comment)
+                        .textFieldStyle(.roundedBorder)
                     Button {
                         if confirmComment { showConfirmation = true } else { sendComment() }
                     } label: {
@@ -553,7 +555,6 @@ private struct SettingsView: View {
     @AppStorage("mod_auto_load_shorts") private var autoLoadShorts = true
     @AppStorage("mod_confirm_comment") private var confirmComment = true
     @AppStorage("mod_compact_feed") private var compactFeed = false
-    @AppStorage("mod_open_external") private var openExternal = false
 
     var body: some View {
         NavigationView {
@@ -583,13 +584,10 @@ private struct SettingsView: View {
                     Toggle(isOn: $compactFeed) {
                         Label("Компактная лента", systemImage: "rectangle.compress.vertical")
                     }
-                    Toggle(isOn: $openExternal) {
-                        Label("Открывать видео в YouTube", systemImage: "safari")
-                    }
                 } header: {
                     Text("Настройки модов")
                 } footer: {
-                    Text("Переключатели сохраняются на устройстве. Автозагрузка и подтверждение публикации работают в приложении; компактная лента и открытие внешнего плеера подготовлены как параметры интерфейса.")
+                    Text("Настройки сохраняются на устройстве и сразу влияют на поведение MODTUBE.")
                 }
 
                 Section("Поиск и просмотр") {
