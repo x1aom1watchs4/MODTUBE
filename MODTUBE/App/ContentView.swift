@@ -324,67 +324,95 @@ private struct YouTubePlayer: UIViewRepresentable {
 
 private struct ShortsView: View {
     @State private var videos: [YouTubeVideo] = []
+    @State private var currentIndex = 0
     @State private var isLoading = false
     @State private var error: String?
-    @State private var selectedVideo: YouTubeVideo?
+    @State private var showingComments = false
+    @State private var status: String?
+    @AppStorage("mod_auto_load_shorts") private var autoLoadShorts = true
+    @EnvironmentObject private var googleAuth: GoogleAuthManager
+
+    private var currentVideo: YouTubeVideo? {
+        guard videos.indices.contains(currentIndex) else { return nil }
+        return videos[currentIndex]
+    }
 
     var body: some View {
-        NavigationView {
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "play.rectangle.fill").foregroundColor(MODTheme.accent)
-                        Text("Shorts").font(.title2.bold())
-                        Spacer()
-                        Button(action: loadShorts) {
-                            Image(systemName: "arrow.clockwise").foregroundColor(.white)
-                        }
-                    }.padding(.horizontal, 16).padding(.top, 12)
-
-                    Text("Короткие видео, найденные через YouTube").font(.caption).foregroundColor(MODTheme.secondaryText).padding(.horizontal, 16)
-
-                    if isLoading {
-                        ProgressView("Загружаем видео…").frame(maxWidth: .infinity).padding(30)
-                    } else if let error {
-                        Text(error).font(.footnote).foregroundColor(.orange).padding()
-                    } else if videos.isEmpty {
-                        VStack(spacing: 10) {
-                            Image(systemName: "play.rectangle").font(.system(size: 42)).foregroundColor(MODTheme.accent)
-                            Text("Лента Shorts пока пустая").font(.headline)
-                            Button("Загрузить Shorts", action: loadShorts).foregroundColor(MODTheme.accent)
-                        }.frame(maxWidth: .infinity).padding(40)
-                    } else {
-                        LazyVStack(spacing: 18) {
-                            ForEach(videos) { video in
-                                Button { selectedVideo = video } label: {
-                                    VStack(alignment: .leading, spacing: 9) {
-                                        ZStack(alignment: .bottomTrailing) {
-                                            AsyncImage(url: video.thumbnailURL) { image in
-                                                image.resizable().scaledToFill()
-                                            } placeholder: {
-                                                Rectangle().fill(MODTheme.surface)
-                                                    .overlay(Image(systemName: "play.fill").font(.largeTitle).foregroundColor(MODTheme.accent))
-                                            }
-                                            .frame(maxWidth: .infinity).aspectRatio(9/16, contentMode: .fit)
-                                            .clipped().cornerRadius(12)
-                                            Image(systemName: "play.fill").font(.title2).foregroundColor(.white)
-                                                .padding(14).shadow(radius: 5)
-                                        }
-                                        Text(video.title).font(.subheadline.weight(.semibold)).foregroundColor(.white).lineLimit(2)
-                                        Text(video.channelTitle).font(.caption).foregroundColor(MODTheme.secondaryText)
+        GeometryReader { proxy in
+            ZStack {
+                MODTheme.background.ignoresSafeArea()
+                if let video = currentVideo {
+                    ZStack(alignment: .bottom) {
+                        YouTubePlayer(videoID: video.id)
+                            .frame(width: proxy.size.width, height: proxy.size.height)
+                            .background(.black)
+                        LinearGradient(colors: [.clear, .black.opacity(0.78)], startPoint: .center, endPoint: .bottom)
+                            .allowsHitTesting(false)
+                        VStack {
+                            HStack {
+                                Text("Shorts").font(.title2.bold())
+                                Spacer()
+                                Button(action: loadShorts) {
+                                    Image(systemName: "arrow.clockwise").font(.title3).padding(10)
+                                }
+                            }.padding(.horizontal, 16).padding(.top, 8)
+                            Spacer()
+                            HStack(alignment: .bottom, spacing: 12) {
+                                VStack(alignment: .leading, spacing: 9) {
+                                    Text(video.channelTitle).font(.subheadline.bold())
+                                    Text(video.title).font(.subheadline).lineLimit(3)
+                                    if let status {
+                                        Text(status).font(.caption).foregroundColor(.orange)
                                     }
-                                    .padding(.horizontal, 16)
-                                }.buttonStyle(.plain)
-                            }
+                                }
+                                Spacer(minLength: 0)
+                                VStack(spacing: 24) {
+                                    Button(action: likeCurrentVideo) {
+                                        Image(systemName: "hand.thumbsup.fill").font(.system(size: 25))
+                                            .foregroundColor(.white).frame(width: 48, height: 48)
+                                    }
+                                    Button { showingComments = true } label: {
+                                        Image(systemName: "bubble.right.fill").font(.system(size: 25))
+                                            .foregroundColor(.white).frame(width: 48, height: 48)
+                                    }
+                                    Button(action: shareCurrentVideo) {
+                                        Image(systemName: "arrowshape.turn.up.right.fill").font(.system(size: 24))
+                                            .foregroundColor(.white).frame(width: 48, height: 48)
+                                    }
+                                    Button(action: nextVideo) {
+                                        Image(systemName: "chevron.down.circle.fill").font(.system(size: 28))
+                                            .foregroundColor(.white).frame(width: 48, height: 48)
+                                    }
+                                }
+                            }.padding(.horizontal, 14).padding(.bottom, 22)
                         }
                     }
-                }.padding(.bottom, 24)
+                    .contentShape(Rectangle())
+                    .gesture(DragGesture(minimumDistance: 35).onEnded { value in
+                        if value.translation.height < -35 { nextVideo() }
+                        else if value.translation.height > 35 { previousVideo() }
+                    })
+                } else if isLoading {
+                    ProgressView("Загружаем Shorts…").tint(.white)
+                } else {
+                    VStack(spacing: 12) {
+                        Image(systemName: "play.rectangle.fill").font(.system(size: 48)).foregroundColor(MODTheme.accent)
+                        Text(error ?? "Лента Shorts пока пуста").font(.headline)
+                        Button("Повторить", action: loadShorts).foregroundColor(MODTheme.accent)
+                    }.padding()
+                }
             }
-            .background(MODTheme.background.ignoresSafeArea())
-            .navigationBarHidden(true)
-            .onAppear { if videos.isEmpty { loadShorts() } }
-            .sheet(item: $selectedVideo) { video in VideoDetailView(video: video) }
-        }.navigationViewStyle(.stack)
+            .sheet(isPresented: $showingComments) {
+                if let video = currentVideo {
+                    ShortsCommentsSheet(video: video)
+                        .environmentObject(googleAuth)
+                }
+            }
+            .onAppear {
+                if videos.isEmpty && autoLoadShorts { loadShorts() }
+            }
+        }
+        .preferredColorScheme(.dark)
     }
 
     private func loadShorts() {
@@ -393,15 +421,116 @@ private struct ShortsView: View {
         error = nil
         Task {
             do {
+                // Search results are candidates, not a guaranteed official Shorts feed.
                 let found = try await YouTubeService.shared.search("shorts")
                 await MainActor.run {
                     videos = found
+                    currentIndex = 0
                     isLoading = false
                 }
             } catch {
                 await MainActor.run {
                     self.error = error.localizedDescription
                     isLoading = false
+                }
+            }
+        }
+    }
+
+    private func nextVideo() {
+        guard !videos.isEmpty else { return }
+        currentIndex = (currentIndex + 1) % videos.count
+        status = nil
+    }
+
+    private func previousVideo() {
+        guard !videos.isEmpty else { return }
+        currentIndex = (currentIndex - 1 + videos.count) % videos.count
+        status = nil
+    }
+
+    private func likeCurrentVideo() {
+        guard let video = currentVideo else { return }
+        Task {
+            do {
+                let token = try await googleAuth.accessToken()
+                try await YouTubeService.shared.rateVideo(video.id, accessToken: token)
+                await MainActor.run { status = "Лайк отправлен" }
+            } catch {
+                await MainActor.run { status = error.localizedDescription }
+            }
+        }
+    }
+
+    private func shareCurrentVideo() {
+        guard let video = currentVideo,
+              let url = URL(string: "https://www.youtube.com/shorts/\(video.id)") else { return }
+        UIApplication.shared.open(url)
+    }
+}
+
+private struct ShortsCommentsSheet: View {
+    let video: YouTubeVideo
+    @EnvironmentObject private var googleAuth: GoogleAuthManager
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("mod_confirm_comment") private var confirmComment = true
+    @State private var comment = ""
+    @State private var status: String?
+    @State private var isSending = false
+    @State private var showConfirmation = false
+
+    var body: some View {
+        NavigationView {
+            VStack(alignment: .leading, spacing: 16) {
+                Capsule().fill(Color.secondary.opacity(0.5)).frame(width: 38, height: 5).frame(maxWidth: .infinity).padding(.top, 8)
+                Text("Комментарии").font(.title2.bold())
+                Text(video.title).font(.caption).foregroundColor(.secondary).lineLimit(2)
+                Divider()
+                Text("Напиши комментарий к этому видео").font(.subheadline)
+                Spacer()
+                VStack(spacing: 10) {
+                    TextField("Добавить комментарий…", text: $comment, axis: .vertical)
+                        .lineLimit(2...5).textFieldStyle(.roundedBorder)
+                    Button {
+                        if confirmComment { showConfirmation = true } else { sendComment() }
+                    } label: {
+                        HStack {
+                            Spacer()
+                            if isSending { ProgressView().tint(.white) }
+                            Text("Отправить").fontWeight(.semibold)
+                            Spacer()
+                        }.padding(13).background(MODTheme.accent).foregroundColor(.white).cornerRadius(12)
+                    }.disabled(comment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSending)
+                    if let status {
+                        Text(status).font(.footnote).foregroundColor(.secondary)
+                    }
+                }
+            }.padding(.horizontal, 18).background(MODTheme.background.ignoresSafeArea())
+                .navigationBarHidden(true)
+                .confirmationDialog("Опубликовать комментарий?", isPresented: $showConfirmation, titleVisibility: .visible) {
+                    Button("Опубликовать") { sendComment() }
+                    Button("Отмена", role: .cancel) {}
+                }
+        }.navigationViewStyle(.stack)
+    }
+
+    private func sendComment() {
+        let text = comment.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, !isSending else { return }
+        isSending = true
+        Task {
+            do {
+                let token = try await googleAuth.accessToken()
+                try await YouTubeService.shared.postComment(videoID: video.id, text: text, accessToken: token)
+                await MainActor.run {
+                    status = "Комментарий опубликован"
+                    comment = ""
+                    isSending = false
+                }
+            } catch {
+                await MainActor.run {
+                    status = error.localizedDescription
+                    isSending = false
                 }
             }
         }
@@ -421,42 +550,63 @@ private struct LibraryView: View {
 
 private struct SettingsView: View {
     @EnvironmentObject private var googleAuth: GoogleAuthManager
+    @AppStorage("mod_auto_load_shorts") private var autoLoadShorts = true
+    @AppStorage("mod_confirm_comment") private var confirmComment = true
+    @AppStorage("mod_compact_feed") private var compactFeed = false
+    @AppStorage("mod_open_external") private var openExternal = false
 
     var body: some View {
         NavigationView {
             List {
-                Section("Поиск и просмотр") {
-                    Label("YouTube Data API v3", systemImage: "key")
-                    Text(YouTubeAPIConfig.isConfigured ? "API-ключ подключён" : "API-ключ не настроен. Добавь YOUTUBE_API_KEY в GitHub Secrets и пересобери приложение.")
-                        .font(.footnote).foregroundColor(.secondary)
-                }
                 Section("Аккаунт YouTube") {
                     if let email = googleAuth.email {
                         Label(googleAuth.displayName ?? "Google аккаунт", systemImage: "person.crop.circle.fill")
                         Text(email).font(.footnote).foregroundColor(.secondary)
-                        Button("Выйти из Google", role: .destructive) {
-                            googleAuth.signOut()
-                        }
+                        Button("Выйти из Google", role: .destructive) { googleAuth.signOut() }
                     } else {
-                        Button {
-                            googleAuth.signIn()
-                        } label: {
+                        Button { googleAuth.signIn() } label: {
                             Label(googleAuth.isBusy ? "Подключение…" : "Войти через Google", systemImage: "person.crop.circle")
-                        }
-                        .disabled(googleAuth.isBusy)
+                        }.disabled(googleAuth.isBusy)
                     }
                     if let message = googleAuth.errorMessage {
                         Text(message).font(.footnote).foregroundColor(.orange)
                     }
-                    Text("Google запросит разрешение на действия с YouTube. Лайки и комментарии отправляются только после твоего подтверждения.")
+                }
+
+                Section {
+                    Toggle(isOn: $autoLoadShorts) {
+                        Label("Автозагрузка Shorts", systemImage: "play.rectangle")
+                    }
+                    Toggle(isOn: $confirmComment) {
+                        Label("Подтверждать комментарии", systemImage: "checkmark.bubble")
+                    }
+                    Toggle(isOn: $compactFeed) {
+                        Label("Компактная лента", systemImage: "rectangle.compress.vertical")
+                    }
+                    Toggle(isOn: $openExternal) {
+                        Label("Открывать видео в YouTube", systemImage: "safari")
+                    }
+                } header: {
+                    Text("Настройки модов")
+                } footer: {
+                    Text("Переключатели сохраняются на устройстве. Автозагрузка и подтверждение публикации работают в приложении; компактная лента и открытие внешнего плеера подготовлены как параметры интерфейса.")
+                }
+
+                Section("Поиск и просмотр") {
+                    Label("YouTube Data API v3", systemImage: "key")
+                    Text(YouTubeAPIConfig.isConfigured ? "API-ключ подключён" : "API-ключ не настроен. Добавь YOUTUBE_API_KEY в GitHub Secrets и пересобери приложение.")
+                        .font(.footnote).foregroundColor(.secondary)
+                    Text("Воспроизведение использует встроенный YouTube-плеер.")
                         .font(.footnote).foregroundColor(.secondary)
                 }
+
                 Section("О приложении") {
-                    HStack { Text("MODTUBE"); Spacer(); Text("0.2.0").foregroundColor(.secondary) }
-                    Text("Неофициальный клиент. Воспроизведение использует встроенный YouTube-плеер.")
+                    HStack { Text("MODTUBE"); Spacer(); Text("0.3.0").foregroundColor(.secondary) }
+                    Text("Неофициальный клиент YouTube.")
                         .font(.footnote).foregroundColor(.secondary)
                 }
-            }.navigationTitle("Настройки")
+            }
+            .navigationTitle("Настройки")
         }.navigationViewStyle(.stack)
     }
 }
