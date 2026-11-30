@@ -305,12 +305,18 @@ private struct YouTubePlayer: UIViewRepresentable {
         // Load the YouTube player as the top-level document. Embedding it inside
         // loadHTMLString can leave WKWebView without a usable HTTP Referer,
         // which causes YouTube player error 153 on some iOS versions.
-        guard let url = URL(string:
-            "https://www.youtube.com/embed/\(videoID)?playsinline=1&controls=1&rel=0&origin=https%3A%2F%2Fwww.youtube.com"
-        ) else { return }
+        guard let bundleID = Bundle.main.bundleIdentifier?.lowercased(),
+              let referrerURL = URL(string: "https://\(bundleID)"),
+              let url = URL(string:
+                "https://www.youtube.com/embed/\(videoID)?playsinline=1&controls=1&rel=0"
+              ) else { return }
 
         if webView.url != url {
-            webView.load(URLRequest(url: url))
+            var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
+            // YouTube requires an HTTP Referer (or equivalent app identity)
+            // for embedded players. iOS WKWebView does not reliably supply one.
+            request.setValue(referrerURL.absoluteString, forHTTPHeaderField: "Referer")
+            webView.load(request)
         }
     }
 }
