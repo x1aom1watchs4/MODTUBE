@@ -32,8 +32,12 @@ struct ContentView: View {
 private struct HomeView: View {
     let openSearch: () -> Void
     @State private var selectedCategory = "Все"
+    @State private var videos: [YouTubeVideo] = []
+    @State private var selectedVideo: YouTubeVideo?
+    @State private var isLoading = false
+    @State private var error: String?
     @AppStorage("mod_compact_feed") private var compactFeed = false
-    private let categories = ["Все", "Музыка", "Игры", "Новости", "Технологии", "Обучение"]
+    private let categories = ["Все", "Музыка", "Игры", "Новости", "Технологии", "Обучение", "Спорт"]
 
     var body: some View {
         NavigationView {
@@ -51,12 +55,18 @@ private struct HomeView: View {
                             Image(systemName: "magnifyingglass").font(.system(size: 20))
                                 .foregroundColor(.white).frame(width: 42, height: 42)
                         }
+                        Button { loadFeed() } label: {
+                            Image(systemName: "arrow.clockwise").foregroundColor(.white).frame(width: 34, height: 42)
+                        }
                     }.padding(.horizontal, 16).padding(.top, 8)
 
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             ForEach(categories, id: \.self) { category in
-                                Button { selectedCategory = category } label: {
+                                Button {
+                                    selectedCategory = category
+                                    loadFeed()
+                                } label: {
                                     Text(category).font(.subheadline.weight(.semibold))
                                         .padding(.horizontal, 14).padding(.vertical, 9)
                                         .background(selectedCategory == category ? Color.white : MODTheme.surface)
@@ -67,41 +77,79 @@ private struct HomeView: View {
                         }.padding(.horizontal, 16)
                     }
 
-                    Button(action: openSearch) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            ZStack {
-                                Rectangle().fill(Color(red: 0.16, green: 0.16, blue: 0.16)).aspectRatio(16/9, contentMode: .fit)
-                                Image(systemName: "play.rectangle.fill").font(.system(size: 48)).foregroundColor(MODTheme.accent)
+                    if isLoading && videos.isEmpty {
+                        ProgressView("Загружаем рекомендации…").frame(maxWidth: .infinity).padding(30)
+                    } else if let error, videos.isEmpty {
+                        VStack(spacing: 10) {
+                            Text(error).font(.footnote).foregroundColor(.orange).multilineTextAlignment(.center)
+                            Button("Повторить", action: loadFeed).foregroundColor(MODTheme.accent)
+                        }.frame(maxWidth: .infinity).padding(25)
+                    } else if videos.isEmpty {
+                        VStack(spacing: 10) {
+                            Image(systemName: "play.rectangle.fill").font(.system(size: 42)).foregroundColor(MODTheme.accent)
+                            Text("Подбираем видео").font(.headline)
+                        }.frame(maxWidth: .infinity).padding(30)
+                    } else {
+                        LazyVStack(spacing: compactFeed ? 12 : 20) {
+                            ForEach(videos) { video in
+                                Button { selectedVideo = video } label: {
+                                    VStack(alignment: .leading, spacing: 10) {
+                                        ZStack(alignment: .bottomTrailing) {
+                                            AsyncImage(url: video.thumbnailURL) { image in
+                                                image.resizable().scaledToFill()
+                                            } placeholder: {
+                                                Rectangle().fill(MODTheme.surface)
+                                                    .overlay(Image(systemName: "play.fill").font(.largeTitle).foregroundColor(MODTheme.accent))
+                                            }
+                                            .frame(maxWidth: .infinity).aspectRatio(16/9, contentMode: .fit)
+                                            .clipped()
+                                            Text("▶").font(.caption2.bold()).padding(.horizontal, 6).padding(.vertical, 4)
+                                                .background(.black.opacity(0.8)).cornerRadius(4).padding(8)
+                                        }
+                                        HStack(alignment: .top, spacing: 11) {
+                                            Circle().fill(MODTheme.surface).frame(width: 38, height: 38)
+                                                .overlay(Image(systemName: "play.fill").font(.caption).foregroundColor(MODTheme.accent))
+                                            VStack(alignment: .leading, spacing: 5) {
+                                                Text(video.title).font(.subheadline.weight(.semibold))
+                                                    .foregroundColor(.white).multilineTextAlignment(.leading).lineLimit(2)
+                                                Text(video.channelTitle).font(.caption).foregroundColor(MODTheme.secondaryText)
+                                            }
+                                            Spacer(minLength: 0)
+                                            Image(systemName: "ellipsis").foregroundColor(.white)
+                                        }
+                                    }.padding(.horizontal, 0)
+                                }.buttonStyle(.plain)
                             }
-                            HStack(alignment: .top, spacing: 12) {
-                                Circle().fill(MODTheme.accent).frame(width: 38, height: 38)
-                                    .overlay(Image(systemName: "play.fill").font(.system(size: 13)).foregroundColor(.white))
-                                VStack(alignment: .leading, spacing: 5) {
-                                    Text("Найди видео на YouTube").font(.system(size: 16, weight: .semibold)).foregroundColor(.white)
-                                    Text("Выполни поиск и смотри ролики в MODTUBE").font(.caption).foregroundColor(MODTheme.secondaryText)
-                                }
-                                Spacer()
-                                Image(systemName: "ellipsis").foregroundColor(.white)
-                            }.padding(12)
-                        }
-                    }.buttonStyle(.plain)
-
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Что посмотреть?").font(.title3.bold()).padding(.horizontal, 16)
-                        Button(action: openSearch) {
-                            HStack(spacing: 12) {
-                                Image(systemName: "magnifyingglass").font(.title3).foregroundColor(.white)
-                                Text("Поиск видео, каналов и тем").foregroundColor(.white)
-                                Spacer()
-                                Image(systemName: "chevron.right").foregroundColor(MODTheme.secondaryText)
-                            }.padding(15).background(MODTheme.surface).cornerRadius(12).padding(.horizontal, 16)
-                        }.buttonStyle(.plain)
+                        }.padding(.horizontal, 12)
                     }
                 }.padding(.bottom, 24)
             }
             .background(MODTheme.background.ignoresSafeArea())
             .navigationBarHidden(true)
+            .onAppear { if videos.isEmpty { loadFeed() } }
+            .sheet(item: $selectedVideo) { video in VideoDetailView(video: video) }
         }.navigationViewStyle(.stack)
+    }
+
+    private func loadFeed() {
+        guard !isLoading else { return }
+        isLoading = true
+        error = nil
+        let query = selectedCategory == "Все" ? "popular videos" : selectedCategory
+        Task {
+            do {
+                let found = try await YouTubeService.shared.search(query)
+                await MainActor.run {
+                    videos = found
+                    isLoading = false
+                }
+            } catch {
+                await MainActor.run {
+                    self.error = error.localizedDescription
+                    isLoading = false
+                }
+            }
+        }
     }
 }
 
