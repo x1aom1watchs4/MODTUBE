@@ -47,23 +47,30 @@ final class GoogleAuthManager: ObservableObject {
                 return
             }
 
+            // Skip incremental consent when this scope is already granted.
+            if user.grantedScopes?.contains(Self.youtubeScope) == true {
+                self.isBusy = false
+                self.updateProfile(user)
+                return
+            }
+
             user.addScopes([Self.youtubeScope], presenting: presenter) { [weak self] scopeResult, scopeError in
                 guard let self else { return }
                 self.isBusy = false
+                let authorizedUser = scopeResult?.user ?? GIDSignIn.sharedInstance.currentUser
+                if let authorizedUser, authorizedUser.grantedScopes?.contains(Self.youtubeScope) == true {
+                    self.errorMessage = nil
+                    self.updateProfile(authorizedUser)
+                    return
+                }
                 if let scopeError {
-                    self.errorMessage = scopeError.localizedDescription
-                    return
-                }
-                guard let authorizedUser = scopeResult?.user,
-                      authorizedUser.grantedScopes?.contains(Self.youtubeScope) == true else {
+                    self.errorMessage = "Google не предоставил разрешение YouTube: \(scopeError.localizedDescription)"
+                } else {
                     self.errorMessage = "Разрешение YouTube не предоставлено. Без него лайки и комментарии недоступны."
-                    return
                 }
-                self.updateProfile(authorizedUser)
             }
         }
     }
-
     func signOut() {
         GIDSignIn.sharedInstance.signOut()
         email = nil
@@ -75,14 +82,17 @@ final class GoogleAuthManager: ObservableObject {
         guard let user = GIDSignIn.sharedInstance.currentUser else {
             throw GoogleAuthError.notSignedIn
         }
+        guard user.grantedScopes?.contains(Self.youtubeScope) == true else {
+            throw GoogleAuthError.missingYouTubePermission
+        }
         return try await withCheckedThrowingContinuation { continuation in
             user.refreshTokensIfNeeded { refreshedUser, error in
                 if let error {
                     continuation.resume(throwing: error)
-                } else if let token = refreshedUser?.accessToken.tokenString {
-                    continuation.resume(returning: token)
+                } else if let refreshedUser, refreshedUser.grantedScopes?.contains(Self.youtubeScope) == true, !refreshedUser.accessToken.tokenString.isEmpty {
+                    continuation.resume(returning: refreshedUser.accessToken.tokenString)
                 } else {
-                    continuation.resume(throwing: GoogleAuthError.missingToken)
+                    continuation.resume(throwing: GoogleAuthError.missingYouTubePermission)
                 }
             }
         }
@@ -97,11 +107,13 @@ final class GoogleAuthManager: ObservableObject {
 enum GoogleAuthError: LocalizedError {
     case notSignedIn
     case missingToken
+    case missingYouTubePermission
 
     var errorDescription: String? {
         switch self {
         case .notSignedIn: return "Сначала войди через Google в настройках."
         case .missingToken: return "Не удалось получить токен Google. Попробуй войти снова."
+        case .missingYouTubePermission: return "У аккаунта нет разрешения YouTube. Открой настройки и войди через Google ещё раз, подтвердив доступ к YouTube."
         }
     }
 }
